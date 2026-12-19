@@ -34,8 +34,13 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Accept Android SDK licenses
+        run: |
+          SDKMANAGER="$(ls -1 "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | sort -V | tail -n 1)"
+          if [[ -n "$SDKMANAGER" ]]; then
+            yes | "$SDKMANAGER" --licenses >/dev/null || true
+          fi
+          "$SDKMANAGER" "platform-tools" "platforms;android-37.0" "build-tools;37.0.0" >/dev/null || true
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
