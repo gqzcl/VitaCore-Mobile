@@ -46,12 +46,12 @@ function applyReleaseSigning(contents) {
   if (!buildTypesReleasePattern.test(next)) {
     throw new Error('with-android-release-signing: could not locate buildTypes.release signingConfig in android/app/build.gradle');
   }
-  const releaseReplacement = `$1def hasReleaseSigning = Boolean(
+  const releaseReplacement = `$1def hasReleaseSigning = (
                 (System.getenv('VITACORE_UPLOAD_STORE_FILE') ?: findProperty('VITACORE_UPLOAD_STORE_FILE')) &&
                 (System.getenv('VITACORE_UPLOAD_STORE_PASSWORD') ?: findProperty('VITACORE_UPLOAD_STORE_PASSWORD')) &&
                 (System.getenv('VITACORE_UPLOAD_KEY_ALIAS') ?: findProperty('VITACORE_UPLOAD_KEY_ALIAS')) &&
                 (System.getenv('VITACORE_UPLOAD_KEY_PASSWORD') ?: findProperty('VITACORE_UPLOAD_KEY_PASSWORD'))
-            )
+            ) as boolean
             if (System.getenv('VITACORE_REQUIRE_RELEASE_SIGNING') == 'true' && !hasReleaseSigning) {
                 throw new GradleException('Release signing credentials are missing (VITACORE_UPLOAD_*)')
             }
