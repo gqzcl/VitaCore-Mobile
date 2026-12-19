@@ -24,13 +24,30 @@ npm test
 npx expo start
 ```
 
-## 构建 Android APK
+## 构建 Android APK 与自动发版
+
+### 本地正式签名打包
+
+本机密钥存放在 `~/.config/vitacore-mobile/vitacore-release.jks` 与 `signing.env`（不入库）。通过 Expo Config Plugin [with-android-release-signing.js](./plugins/with-android-release-signing.js) 在 `prebuild` 阶段自动注入签名与版本覆盖逻辑，执行以下命令即可构建并校验签名：
 
 ```bash
-# 确保已配置 JAVA_HOME (JDK 17) 与 ANDROID_HOME
-npx expo prebuild --platform android --no-install
-cd android
-./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a
+./scripts/build-release.sh
 ```
 
-输出产物位于 `android/app/build/outputs/apk/release/app-release.apk`。
+输出产物与 SHA-256 校验文件位于 `dist/`。
+
+### GitHub Actions CI / 自动发版
+
+- **CI（`.github/workflows/ci.yml`）**：每次推送 `main` 或发起 PR 自动运行 `tsc --noEmit`、单元测试和 `expo prebuild` 签名插件校验。
+- **自动发版（`.github/workflows/android-release.yml`）**：推送 `v*` 标签即可自动构建正式签名 APK、校验 `apksigner` 证书并发布 GitHub Release（同时支持 `workflow_dispatch` 手动触发）：
+
+```bash
+git tag -a v0.2.0 -m "VitaCore Mobile v0.2.0"
+git push origin v0.2.0
+```
+
+仓库需配置以下 4 个 GitHub Actions Secrets：
+- `ANDROID_KEYSTORE_BASE64`
+- `ANDROID_KEYSTORE_PASSWORD`
+- `ANDROID_KEY_ALIAS`
+- `ANDROID_KEY_PASSWORD`
