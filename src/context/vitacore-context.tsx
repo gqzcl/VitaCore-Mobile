@@ -13,13 +13,16 @@ import { AppState, type AppStateStatus } from 'react-native';
 import { VitaCoreClient } from '@/api/client';
 import {
   deleteApiKey,
+  deleteCfAccessToken,
   loadActiveProfileId,
   loadApiKey,
   loadBiometricEnabled,
+  loadCfAccessToken,
   loadProfiles,
   saveActiveProfileId,
   saveApiKey,
   saveBiometricEnabled,
+  saveCfAccessToken,
   saveProfiles,
 } from '@/api/storage';
 import {
@@ -67,6 +70,7 @@ interface VitaCoreContextValue {
   setServerMode: (modeId: string) => Promise<void>;
   markAuthRequired: (message?: string) => void;
   onCloudflareLoginSuccess: () => Promise<void>;
+  onCloudflareTokenLogin: (appToken: string) => Promise<void>;
   toggleBiometric: (enable: boolean) => Promise<boolean>;
   unlockBiometric: () => Promise<boolean>;
 }
@@ -78,6 +82,7 @@ export function VitaCoreProvider({ children }: { children: ReactNode }) {
   const [profiles, setProfiles] = useState<ServerProfile[]>([]);
   const [activeProfileId, setActiveProfileId] = useState<string | null>(null);
   const [activeApiKey, setActiveApiKey] = useState('');
+  const [activeCfToken, setActiveCfToken] = useState('');
   const [connectionStatus, setConnectionStatus] = useState<ConnectionStatus>('unconfigured');
   const [connectionError, setConnectionError] = useState<string | null>(null);
   const [health, setHealth] = useState<HealthCheckResult | null>(null);
@@ -101,20 +106,29 @@ export function VitaCoreProvider({ children }: { children: ReactNode }) {
         baseUrl: activeProfile.url,
         authMode: activeProfile.authMode,
         apiKey: activeProfile.authMode === 'api_key' ? activeApiKey : undefined,
+        cfAccessToken:
+          activeProfile.authMode === 'cloudflare_access' ? activeCfToken : undefined,
       });
       return new VitaCoreService(client, activeProfile.tenantId || 'default');
     } catch {
       return null;
     }
-  }, [activeProfile, activeApiKey]);
+  }, [activeProfile, activeApiKey, activeCfToken]);
 
   const serviceRef = useRef<VitaCoreService | null>(service);
   serviceRef.current = service;
 
-  const markAuthRequired = useCallback((message?: string) => {
-    setConnectionStatus('auth_required');
-    setConnectionError(message ?? 'Cloudflare Access 会话已过期，请重新登录');
-  }, []);
+  const markAuthRequired = useCallback(
+    (message?: string) => {
+      setConnectionStatus('auth_required');
+      setConnectionError(message ?? 'Cloudflare Access 会话已过期，请重新登录');
+      if (activeProfile?.authMode === 'cloudflare_access' && activeCfToken) {
+        setActiveCfToken('');
+        void deleteCfAccessToken(activeProfile.id);
+      }
+    },
+    [activeProfile, activeCfToken]
+  );
 
   const refreshPendingCount = useCallback(
     async (overrideService?: VitaCoreService): Promise<number> => {
@@ -190,8 +204,44 @@ export function VitaCoreProvider({ children }: { children: ReactNode }) {
   }, [connectWithService, activeProfile]);
 
   const onCloudflareLoginSuccess = useCallback(async () => {
-    await connectWithService(serviceRef.current, activeProfile);
+    if (!activeProfile) return;
+    setActiveCfToken('');
+    await deleteCfAccessToken(activeProfile.id);
+    const client = new VitaCoreClient({
+      baseUrl: activeProfile.url,
+      authMode: 'cloudflare_access',
+    });
+    const svc = new VitaCoreService(client, activeProfile.tenantId || 'default');
+    await connectWithService(svc, activeProfile);
   }, [connectWithService, activeProfile]);
+
+  const onCloudflareTokenLogin = useCallback(
+    async (appToken: string) => {
+      if (!activeProfile) throw new Error('尚未配置服务器');
+      const cleanToken = appToken.trim();
+      if (!cleanToken) throw new Error('未获取到有效的 Cloudflare Access 凭证');
+      const client = new VitaCoreClient({
+        baseUrl: activeProfile.url,
+        authMode: 'cloudflare_access',
+        cfAccessToken: cleanToken,
+      });
+      const svc = new VitaCoreService(client, activeProfile.tenantId || 'default');
+      // Verify the transferred token works before persisting it.
+      const [healthRes, modeRes] = await Promise.all([
+        svc.checkHealth(),
+        svc.getRuntimeMode(),
+      ]);
+      await saveCfAccessToken(activeProfile.id, cleanToken);
+      setActiveCfToken(cleanToken);
+      setHealth(healthRes);
+      setRuntimeMode(modeRes);
+      setConnectionStatus('connected');
+      setConnectionError(null);
+      setRefreshTick((t) => t + 1);
+      void refreshPendingCount(svc);
+    },
+    [activeProfile, refreshPendingCount]
+  );
 
   const setServerMode = useCallback(
     async (modeId: string) => {
@@ -229,6 +279,7 @@ export function VitaCoreProvider({ children }: { children: ReactNode }) {
       await saveProfiles(nextProfiles);
       await saveActiveProfileId(id);
       let keyToUse = activeApiKey;
+      let cfTokenToUse = activeCfToken;
       if (profile.authMode === 'api_key') {
         if (input.apiKey !== undefined) {
           await saveApiKey(id, input.apiKey);
@@ -236,19 +287,30 @@ export function VitaCoreProvider({ children }: { children: ReactNode }) {
         } else {
           keyToUse = await loadApiKey(id);
         }
+        cfTokenToUse = '';
+        await deleteCfAccessToken(id);
       } else {
         keyToUse = '';
+        const prev = profiles.find((p) => p.id === id);
+        if (prev && prev.url === profile.url && prev.authMode === 'cloudflare_access') {
+          cfTokenToUse = await loadCfAccessToken(id);
+        } else {
+          cfTokenToUse = '';
+          await deleteCfAccessToken(id);
+        }
       }
 
       setProfiles(nextProfiles);
       setActiveProfileId(id);
       setActiveApiKey(keyToUse);
+      setActiveCfToken(cfTokenToUse);
 
       try {
         const client = new VitaCoreClient({
           baseUrl: profile.url,
           authMode: profile.authMode,
           apiKey: profile.authMode === 'api_key' ? keyToUse : undefined,
+          cfAccessToken: profile.authMode === 'cloudflare_access' ? cfTokenToUse : undefined,
         });
         const svc = new VitaCoreService(client, profile.tenantId || 'default');
         void connectWithService(svc, profile);
@@ -258,7 +320,7 @@ export function VitaCoreProvider({ children }: { children: ReactNode }) {
       }
       return profile;
     },
-    [profiles, activeApiKey, connectWithService]
+    [profiles, activeApiKey, activeCfToken, connectWithService]
   );
 
   const selectProfile = useCallback(
@@ -266,14 +328,18 @@ export function VitaCoreProvider({ children }: { children: ReactNode }) {
       const found = profiles.find((p) => p.id === id);
       if (!found) return;
       const key = found.authMode === 'api_key' ? await loadApiKey(id) : '';
+      const cfToken =
+        found.authMode === 'cloudflare_access' ? await loadCfAccessToken(id) : '';
       await saveActiveProfileId(id);
       setActiveProfileId(id);
       setActiveApiKey(key);
+      setActiveCfToken(cfToken);
       try {
         const client = new VitaCoreClient({
           baseUrl: found.url,
           authMode: found.authMode,
           apiKey: found.authMode === 'api_key' ? key : undefined,
+          cfAccessToken: found.authMode === 'cloudflare_access' ? cfToken : undefined,
         });
         const svc = new VitaCoreService(client, found.tenantId || 'default');
         await connectWithService(svc, found);
@@ -290,6 +356,7 @@ export function VitaCoreProvider({ children }: { children: ReactNode }) {
       const nextProfiles = profiles.filter((p) => p.id !== id);
       await saveProfiles(nextProfiles);
       await deleteApiKey(id);
+      await deleteCfAccessToken(id);
       setProfiles(nextProfiles);
 
       if (activeProfileId === id) {
@@ -298,15 +365,20 @@ export function VitaCoreProvider({ children }: { children: ReactNode }) {
         setActiveProfileId(fallback?.id ?? null);
         if (fallback) {
           const key = fallback.authMode === 'api_key' ? await loadApiKey(fallback.id) : '';
+          const cfToken =
+            fallback.authMode === 'cloudflare_access' ? await loadCfAccessToken(fallback.id) : '';
           setActiveApiKey(key);
+          setActiveCfToken(cfToken);
           const client = new VitaCoreClient({
             baseUrl: fallback.url,
             authMode: fallback.authMode,
             apiKey: fallback.authMode === 'api_key' ? key : undefined,
+            cfAccessToken: fallback.authMode === 'cloudflare_access' ? cfToken : undefined,
           });
           await connectWithService(new VitaCoreService(client, fallback.tenantId || 'default'), fallback);
         } else {
           setActiveApiKey('');
+          setActiveCfToken('');
           await connectWithService(null, null);
         }
       }
@@ -376,14 +448,21 @@ export function VitaCoreProvider({ children }: { children: ReactNode }) {
       setActiveProfileId(target?.id ?? null);
 
       if (target) {
-        const key = target.authMode === 'api_key' ? await loadApiKey(target.id) : '';
+        const [key, cfToken] = await Promise.all([
+          target.authMode === 'api_key' ? loadApiKey(target.id) : Promise.resolve(''),
+          target.authMode === 'cloudflare_access'
+            ? loadCfAccessToken(target.id)
+            : Promise.resolve(''),
+        ]);
         if (!mounted) return;
         setActiveApiKey(key);
+        setActiveCfToken(cfToken);
         try {
           const client = new VitaCoreClient({
             baseUrl: target.url,
             authMode: target.authMode,
             apiKey: target.authMode === 'api_key' ? key : undefined,
+            cfAccessToken: target.authMode === 'cloudflare_access' ? cfToken : undefined,
           });
           const svc = new VitaCoreService(client, target.tenantId || 'default');
           await connectWithService(svc, target);
@@ -442,6 +521,7 @@ export function VitaCoreProvider({ children }: { children: ReactNode }) {
       setServerMode,
       markAuthRequired,
       onCloudflareLoginSuccess,
+      onCloudflareTokenLogin,
       toggleBiometric,
       unlockBiometric,
     }),
@@ -466,6 +546,7 @@ export function VitaCoreProvider({ children }: { children: ReactNode }) {
       setServerMode,
       markAuthRequired,
       onCloudflareLoginSuccess,
+      onCloudflareTokenLogin,
       toggleBiometric,
       unlockBiometric,
     ]

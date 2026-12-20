@@ -100,3 +100,28 @@ test('parseMcpPayload parses both plain JSON and SSE text/event-stream payloads'
   );
   assert.equal(sseEnv.result?.ok, true);
 });
+
+test('cloudflare_access mode with transferred token sends cf-access-token, Cookie, and credentials=omit', async () => {
+  let capturedInit: RequestInit | undefined;
+  const client = new VitaCoreClient({
+    baseUrl: 'https://vitacore.example.org',
+    authMode: 'cloudflare_access',
+    cfAccessToken: 'cf.jwt.value',
+    fetchImpl: async (_input, init) => {
+      capturedInit = init;
+      return new Response(JSON.stringify({ configured_mode: 'default', effective_mode: 'default', modes: [], overview: {} }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      });
+    },
+  });
+
+  await client.getRuntimeMode();
+  assert.equal(capturedInit?.credentials, 'omit');
+  const headers = capturedInit?.headers as Record<string, string>;
+  assert.equal(headers['Origin'], 'https://vitacore.example.org');
+  assert.equal(headers['Sec-Fetch-Site'], 'same-origin');
+  assert.equal(headers['cf-access-token'], 'cf.jwt.value');
+  assert.equal(headers['Cookie'], 'CF_Authorization=cf.jwt.value');
+  assert.equal(headers['X-Admin-Api-Key'], undefined);
+});

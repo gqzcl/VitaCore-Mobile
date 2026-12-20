@@ -12,7 +12,7 @@
 
 ## 连接模式
 
-1. **Cloudflare Access（推荐，后端零改动）**：输入部署好的管理域名后，在内置 WebView 完成现有的 GitHub + Cloudflare Access 登录。客户端会复用会话 Cookie，并在原生请求中携带规范的 `Origin` 与 `Sec-Fetch-Site: same-origin` 请求头；检测到会话过期时自动提示重新登录。
+1. **Cloudflare Access（推荐，后端零改动）**：默认调用**手机系统外部浏览器**（复用已保存的密码、通行密钥与 GitHub 登录态），通过 Cloudflare 官方 `edge_token_transfer` 端到端加密通道（同 `cloudflared access login`）自动回传凭证；同时保留内置 WebView 登录作为备用。凭证通过 `expo-secure-store` 安全保存，会话过期时自动提示重新登录。
 2. **直连 API Key（局域网 / Tailscale）**：填入服务地址与 `PAVO_ADMIN_API_KEY`，密钥通过系统硬件级安全存储（`expo-secure-store`）保存。
 
 ## 本地开发与验证

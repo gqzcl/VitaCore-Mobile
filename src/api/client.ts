@@ -58,6 +58,7 @@ export interface VitaCoreClientOptions extends RequestOptions {
   baseUrl: string;
   authMode: AuthMode;
   apiKey?: string;
+  cfAccessToken?: string;
   fetchImpl?: typeof fetch;
 }
 
@@ -89,6 +90,7 @@ export class VitaCoreClient {
   readonly origin: string;
   readonly authMode: AuthMode;
   private apiKey: string;
+  private cfAccessToken: string;
   private readonly fetchImpl: typeof fetch;
   private readonly timeoutMs: number;
   private readonly externalSignal?: AbortSignal;
@@ -98,6 +100,7 @@ export class VitaCoreClient {
     this.origin = normalizeOrigin(options.baseUrl);
     this.authMode = options.authMode;
     this.apiKey = (options.apiKey ?? '').trim();
+    this.cfAccessToken = (options.cfAccessToken ?? '').trim();
     this.fetchImpl = options.fetchImpl ?? globalThis.fetch.bind(globalThis);
     this.timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
     this.externalSignal = options.signal;
@@ -105,6 +108,10 @@ export class VitaCoreClient {
 
   setApiKey(key: string): void {
     this.apiKey = key.trim();
+  }
+
+  setCfAccessToken(token: string): void {
+    this.cfAccessToken = token.trim();
   }
 
   hasApiKey(): boolean {
@@ -409,6 +416,10 @@ export class VitaCoreClient {
     if (this.authMode === 'cloudflare_access') {
       headers['Origin'] = this.origin;
       headers['Sec-Fetch-Site'] = 'same-origin';
+      if (this.cfAccessToken) {
+        headers['cf-access-token'] = this.cfAccessToken;
+        headers['Cookie'] = `CF_Authorization=${this.cfAccessToken}`;
+      }
     }
     return headers;
   }
@@ -627,7 +638,8 @@ export class VitaCoreClient {
       const fetchInit: RequestInit = {
         ...init,
         signal: controller.signal,
-        credentials: this.authMode === 'cloudflare_access' ? 'include' : 'omit',
+        credentials:
+          this.authMode === 'cloudflare_access' && !this.cfAccessToken ? 'include' : 'omit',
       };
       const response = await this.fetchImpl(`${this.origin}${path}`, fetchInit);
       return await readResponse(response);

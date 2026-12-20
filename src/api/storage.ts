@@ -10,6 +10,11 @@ function apiKeySlot(profileId: string): string {
   return `vitacore_apikey_${safe}`;
 }
 
+function cfTokenSlot(profileId: string): string {
+  const safe = profileId.replace(/[^a-zA-Z0-9._-]/g, '_');
+  return `vitacore_cftoken_${safe}`;
+}
+
 export async function loadProfiles(): Promise<ServerProfile[]> {
   try {
     const raw = await SecureStore.getItemAsync(PROFILES_KEY);
@@ -76,4 +81,29 @@ export async function loadBiometricEnabled(): Promise<boolean> {
 
 export async function saveBiometricEnabled(enabled: boolean): Promise<void> {
   await SecureStore.setItemAsync(BIOMETRIC_KEY, enabled ? '1' : '0');
+}
+
+export async function loadCfAccessToken(profileId: string): Promise<string> {
+  try {
+    return (await SecureStore.getItemAsync(cfTokenSlot(profileId))) ?? '';
+  } catch {
+    return '';
+  }
+}
+
+export async function saveCfAccessToken(profileId: string, token: string): Promise<void> {
+  const trimmed = token.trim();
+  if (!trimmed) {
+    await SecureStore.deleteItemAsync(cfTokenSlot(profileId));
+  } else {
+    await SecureStore.setItemAsync(cfTokenSlot(profileId), trimmed);
+  }
+}
+
+export async function deleteCfAccessToken(profileId: string): Promise<void> {
+  try {
+    await SecureStore.deleteItemAsync(cfTokenSlot(profileId));
+  } catch {
+    // ignore missing token
+  }
 }
