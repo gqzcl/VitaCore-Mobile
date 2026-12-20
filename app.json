@@ -2,7 +2,7 @@
   "expo": {
     "name": "VitaCore",
     "slug": "vitacore-mobile",
-    "version": "0.1.1",
+    "version": "0.1.2",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "vitacore",
@@ -11,7 +11,7 @@
     "android": {
       "package": "com.vitacore.mobile",
       "adaptiveIcon": {
-        "backgroundColor": "#0B1528",
+        "backgroundColor": "#EEF4FA",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -37,9 +37,9 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#0B1528",
+          "backgroundColor": "#EEF4FA",
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 120
+          "imageWidth": 132
         }
       ]
     ],

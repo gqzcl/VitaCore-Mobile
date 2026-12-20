@@ -1,33 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
   <defs>
-    <radialGradient id="bg-core" cx="50%" cy="46%" r="72%">
-      <stop offset="0%" stop-color="#173056" />
-      <stop offset="52%" stop-color="#0B162A" />
-      <stop offset="100%" stop-color="#050912" />
-    </radialGradient>
-    <radialGradient id="glow-cyan" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#38D9E8" stop-opacity="0.32" />
-      <stop offset="55%" stop-color="#0B8399" stop-opacity="0.09" />
-      <stop offset="100%" stop-color="#0B8399" stop-opacity="0" />
-    </radialGradient>
-    <radialGradient id="glow-gold" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#F7DC94" stop-opacity="0.26" />
-      <stop offset="100%" stop-color="#EAC066" stop-opacity="0" />
+    <radialGradient id="bg-day" cx="50%" cy="34%" r="76%">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="62%" stop-color="#EFF4FA" />
+      <stop offset="100%" stop-color="#D7E3F1" />
     </radialGradient>
   </defs>
-  <rect width="512" height="512" fill="url(#bg-core)" />
-  <circle cx="256" cy="256" r="205" fill="url(#glow-cyan)" />
-  <circle cx="352" cy="152" r="120" fill="url(#glow-gold)" />
-  <g fill="#E6F3FF">
-    <circle cx="98" cy="112" r="1.6" opacity="0.5" />
-    <circle cx="412" cy="106" r="1.4" opacity="0.45" />
-    <circle cx="122" cy="392" r="1.4" opacity="0.4" />
-    <circle cx="398" cy="378" r="1.6" opacity="0.48" />
-    <circle cx="72" cy="280" r="1.2" opacity="0.32" />
-    <circle cx="442" cy="242" r="1.2" opacity="0.34" />
-  </g>
-  <g fill="#F7DC94" opacity="0.6">
-    <circle cx="158" cy="92" r="1.5" />
-    <circle cx="364" cy="418" r="1.4" />
-  </g>
+  <rect width="512" height="512" fill="url(#bg-day)" />
 </svg>
