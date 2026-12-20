@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <radialGradient id="bg-core" cx="50%" cy="46%" r="70%">
+      <stop offset="0%" stop-color="#173056" />
+      <stop offset="52%" stop-color="#0B162A" />
+      <stop offset="100%" stop-color="#050912" />
+    </radialGradient>
+    <radialGradient id="glow-cyan" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#38D9E8" stop-opacity="0.34" />
+      <stop offset="55%" stop-color="#0B8399" stop-opacity="0.10" />
+      <stop offset="100%" stop-color="#0B8399" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="glow-gold" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#F7DC94" stop-opacity="0.30" />
+      <stop offset="100%" stop-color="#EAC066" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="arc-cyan" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#1EA8BD" />
+      <stop offset="50%" stop-color="#6BF0FA" />
+      <stop offset="100%" stop-color="#38D9E8" />
+    </linearGradient>
+    <linearGradient id="wing-white" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#9DC2DF" />
+      <stop offset="55%" stop-color="#F2F7FF" />
+      <stop offset="100%" stop-color="#FFFFFF" />
+    </linearGradient>
+    <linearGradient id="gold-grad" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#B8821E" />
+      <stop offset="55%" stop-color="#EAC066" />
+      <stop offset="100%" stop-color="#FFF0BC" />
+    </linearGradient>
+    <radialGradient id="orb-grad" cx="40%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="68%" stop-color="#E7F2FD" />
+      <stop offset="100%" stop-color="#B7CFE9" />
+    </radialGradient>
+    <linearGradient id="star-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#48EEFA" />
+      <stop offset="55%" stop-color="#0EA5BE" />
+      <stop offset="100%" stop-color="#086E84" />
+    </linearGradient>
+    <filter id="soft-glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="1.4" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+    <filter id="orb-shadow" x="-40%" y="-40%" width="180%" height="180%">
+      <feDropShadow dx="0" dy="0" stdDeviation="2.6" flood-color="#38D9E8" flood-opacity="0.45" />
+    </filter>
+  </defs>
+
+  <!-- Full-bleed deep space background -->
+  <rect width="1024" height="1024" fill="url(#bg-core)" />
+  <circle cx="512" cy="512" r="410" fill="url(#glow-cyan)" />
+  <circle cx="715" cy="300" r="240" fill="url(#glow-gold)" />
+
+  <!-- Subtle distant starlight specks -->
+  <g fill="#E6F3FF">
+    <circle cx="176" cy="212" r="3" opacity="0.55" />
+    <circle cx="842" cy="196" r="2.5" opacity="0.45" />
+    <circle cx="248" cy="798" r="2.5" opacity="0.4" />
+    <circle cx="816" cy="752" r="3" opacity="0.5" />
+    <circle cx="136" cy="560" r="2" opacity="0.32" />
+    <circle cx="892" cy="482" r="2" opacity="0.35" />
+    <circle cx="628" cy="144" r="2.2" opacity="0.42" />
+    <circle cx="384" cy="872" r="2" opacity="0.36" />
+  </g>
+  <g fill="#F7DC94" opacity="0.65">
+    <circle cx="312" cy="178" r="2.8" />
+    <circle cx="728" cy="842" r="2.6" />
+  </g>
+
+  <!-- Centered VitaCore emblem (Mark.tsx scaled to ~76% of 1024 => 778px => 12.16x) -->
+  <g transform="translate(512,512) scale(12.2) translate(-32,-32)">
+    <!-- Outer dashed starlight orbit ring -->
+    <circle cx="32" cy="32" r="28.6" fill="none" stroke="#82B9EB" stroke-opacity="0.34" stroke-width="1.25" stroke-dasharray="2.8 3.2" stroke-linecap="round" />
+
+    <!-- Luminous upper peacock-cyan orbit arc -->
+    <path d="M12 18 A 25.5 25.5 0 0 1 52 18" fill="none" stroke="url(#arc-cyan)" stroke-width="2.1" stroke-linecap="round" filter="url(#soft-glow)" />
+
+    <!-- Subtle inner lower orbit arc for balance -->
+    <path d="M16 49 A 23.5 23.5 0 0 0 49 48.5" fill="none" stroke="#38D9E8" stroke-opacity="0.22" stroke-width="0.9" stroke-linecap="round" />
+
+    <!-- Peacock-feather sweeping wing arcs -->
+    <path d="M11 49 C 22 32, 39 24, 54 27" fill="none" stroke="url(#gold-grad)" stroke-width="1.65" stroke-linecap="round" opacity="0.92" />
+    <path d="M7 42 C 18 18, 42 10, 58 14 C 46 18, 38 24, 34 32" fill="none" stroke="url(#wing-white)" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" filter="url(#soft-glow)" />
+
+    <!-- Golden starlight bead at arc tip -->
+    <circle cx="52" cy="16" r="4.1" fill="#EAC066" opacity="0.28" />
+    <circle cx="52" cy="16" r="2.45" fill="url(#gold-grad)" />
+
+    <!-- Center pure-white glowing star orb -->
+    <circle cx="32" cy="32" r="14.2" fill="url(#orb-grad)" stroke="#70E7F4" stroke-opacity="0.72" stroke-width="1.15" filter="url(#orb-shadow)" />
+
+    <!-- Peacock-cyan four-pointed star -->
+    <path d="M32 20.6 L34.8 29.2 L43.4 32 L34.8 34.8 L32 43.4 L29.2 34.8 L20.6 32 L29.2 29.2 Z" fill="url(#star-grad)" />
+
+    <!-- Gilded gold center seal -->
+    <circle cx="32" cy="32" r="2.55" fill="url(#gold-grad)" />
+    <circle cx="31.3" cy="31.3" r="0.85" fill="#FFF9E6" opacity="0.9" />
+  </g>
+</svg>
