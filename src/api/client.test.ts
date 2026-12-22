@@ -125,3 +125,21 @@ test('cloudflare_access mode with transferred token sends cf-access-token, Cooki
   assert.equal(headers['Cookie'], 'CF_Authorization=cf.jwt.value');
   assert.equal(headers['X-Admin-Api-Key'], undefined);
 });
+
+test('model library filters by run and retains expected version and mode when saving', async () => {
+  const requests: [string, RequestInit | undefined][] = [];
+  const client = new VitaCoreClient({
+    baseUrl: 'https://vitacore.example.org', authMode: 'api_key', apiKey: 'test',
+    fetchImpl: async (input, init) => {
+      requests.push([String(input), init]);
+      return Response.json({ items: [], ok: true });
+    },
+  });
+  await client.getModels('work', 'tenant', 'run');
+  const edit = { model_page_id: 'id', expected_version: 3, is_pinned_briefing: true };
+  await client.editModel(edit, 'work', 'tenant');
+  assert.match(requests[0][0], /mental-models\?mode=work&tenant_id=tenant&dream_run_id=run$/);
+  assert.match(requests[1][0], /mental-models\?mode=work&tenant_id=tenant$/);
+  assert.equal(requests[1][1]?.method, 'PUT');
+  assert.deepEqual(JSON.parse(String(requests[1][1]?.body)), edit);
+});

@@ -178,12 +178,14 @@ export function MemoryScreen() {
   return (
     <View style={[styles.flex, { backgroundColor: colors.background }]}>
       <View style={styles.topControls}>
-        <SegmentedTabs<MemoryTab>
+        <SegmentedTabs<MemoryTab | 'models'>
+          scrollable
           value={tab}
-          onChange={setTab}
+          onChange={key => key === 'models' ? router.push('/models') : setTab(key)}
           items={[
             { key: 'recall', label: '召回搜索' },
             { key: 'episodes', label: '情景流水' },
+            { key: 'models', label: '心智模型' },
             { key: 'graveyard', label: '死胡同墓园' },
           ]}
         />

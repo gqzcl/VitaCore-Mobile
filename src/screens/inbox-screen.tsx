@@ -130,7 +130,17 @@ export function InboxScreen() {
         onPress: async () => {
           setBusyKey('dream');
           try {
-            await service.decideDream(dream.run.dream_run_id, action, ids);
+            const run = dream.run.dream_run_id;
+            await service.decideDream(run, action, ids);
+            const written = dreamPendingProposals.filter(p =>
+              action !== 'reject' && !ids.includes(p.proposal_id) && p.action_type === 'upsert_mental_model'
+            );
+            if (written.length) {
+              Alert.alert('审阅完成', `已写入 ${written.length} 页心智模型。`, [
+                { text: '完成', style: 'cancel' },
+                { text: '查看写入结果', onPress: () => router.push({ pathname: '/models', params: { run } }) },
+              ]);
+            }
             await loadAll(true);
           } catch (err) {
             Alert.alert('审批失败', err instanceof Error ? err.message : String(err));

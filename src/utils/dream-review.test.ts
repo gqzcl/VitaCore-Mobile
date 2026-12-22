@@ -51,3 +51,12 @@ test('one action matches the selected pending proposals only', () => {
   assert.match(partial.summary, /驳回未勾选的 1 条/);
   assert.equal(planDecision(pending, new Set(['one', 'two'])).action, 'reject');
 });
+
+test('show the preceding reply separately and flag all source masks', () => {
+  const item = previewProposal({ ...proposal, source_masks: ['hakimi', 'dafeiyu'],
+    after_state: { evidence: { quote_contexts: [
+      { role: 'user', mask: 'hakimi', previous_reply: '之前的回复', text: '引文' },
+    ] } } });
+  assert.deepEqual(item.sources, ['哈基米', '大肥鱼']);
+  assert.deepEqual(item.quoteDetails, ['哈基米 上一条回复\n之前的回复\n\n你　引文']);
+});

@@ -47,7 +47,7 @@ function Proposal({ proposal, checked, disabled, toggle }: {
     links.push({ label: '原版本', content: () => item.previous });
   }
   if (item.quotes.length) {
-    links.push({ label: `依据 ${item.quotes.length} 条`, content: () => item.quotes.join('\n\n') });
+    links.push({ label: `依据 ${item.quotes.length} 条`, content: () => item.quoteDetails.join('\n\n') });
   }
   links.push({ label: '技术详情', content: () => JSON.stringify(proposal, null, 2) });
   const important = ['high_review', 'high'].includes(proposal.risk_level);
@@ -75,6 +75,11 @@ function Proposal({ proposal, checked, disabled, toggle }: {
         )}
       </Pressable>
       <View style={styles.copy}>
+        {item.sources.length > 0 && (
+          <Text style={[styles.meta, { color: item.sources.length > 1 ? colors.amber : colors.textSecondary }]}>
+            来自 {item.sources.join('、')}{item.sources.length > 1 && ' · 涉及不同对话，请分开核对'}
+          </Text>
+        )}
         <Text style={[styles.meta, { color: colors.primaryText }]}>
           {item.isModel ? '采纳后写入' : '采纳后'}{item.effect && ' · ' + item.effect}
         </Text>
