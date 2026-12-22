@@ -1,9 +1,9 @@
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import { DreamReview } from '@/components/dream-review';
+import type { planDecision } from '@/utils/dream-review';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import {
   Alert,
-  Pressable,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -46,9 +46,6 @@ export function InboxScreen() {
   const [busyKey, setBusyKey] = useState<string | null>(null);
 
   const [dream, setDream] = useState<DreamInspectResult | null>(null);
-  const [excludedDreamIds, setExcludedDreamIds] = useState<Record<string, boolean>>({});
-  const [showDiary, setShowDiary] = useState(false);
-  const [showDiff, setShowDiff] = useState(false);
 
   const [candidateFacts, setCandidateFacts] = useState<CandidateFact[]>([]);
   const [candidateEpisodes, setCandidateEpisodes] = useState<MemoryEpisodeRecord[]>([]);
@@ -84,7 +81,6 @@ export function InboxScreen() {
 
         if (dreamRes.status === 'fulfilled') {
           setDream(dreamRes.value);
-          setExcludedDreamIds({});
         }
         if (memRes.status === 'fulfilled') {
           setCandidateFacts(memRes.value.candidate_facts);
@@ -117,9 +113,6 @@ export function InboxScreen() {
   const dreamPendingProposals = (dream?.proposals ?? []).filter(
     (p) => !p.decision || p.decision === 'pending'
   );
-  const excludedList = dreamPendingProposals
-    .filter((p) => excludedDreamIds[p.proposal_id])
-    .map((p) => p.proposal_id);
 
   const dreamCount = dreamPendingProposals.length;
   const memCount = candidateFacts.length + candidateEpisodes.length + editProposals.length;
@@ -127,22 +120,17 @@ export function InboxScreen() {
   const maskCount = maskLessons.length;
   const totalCount = dreamCount + memCount + kbCount + maskCount;
 
-  const handleDreamDecision = (action: 'accept' | 'partial_accept' | 'reject') => {
-    if (!service || !dream?.run) return;
-    const labelMap = {
-      accept: '整批采纳全部梦境提案',
-      partial_accept: `部分采纳（排除 ${excludedList.length} 项）`,
-      reject: '驳回整批梦境提案',
-    };
-    Alert.alert('确认梦境审批', `${labelMap[action]}？\nRun: ${dream.run.dream_run_id}`, [
+  const handleDreamDecision = ({ action, ids, label, summary }: ReturnType<typeof planDecision>) => {
+    if (!service || !dream?.run || busyKey || refreshing) return;
+    Alert.alert('确认本轮审阅结果', summary, [
       { text: '取消', style: 'cancel' },
       {
-        text: '确认',
+        text: label,
         style: action === 'reject' ? 'destructive' : 'default',
         onPress: async () => {
           setBusyKey('dream');
           try {
-            await service.decideDream(dream.run.dream_run_id, action, excludedList);
+            await service.decideDream(dream.run.dream_run_id, action, ids);
             await loadAll(true);
           } catch (err) {
             Alert.alert('审批失败', err instanceof Error ? err.message : String(err));
@@ -321,125 +309,16 @@ export function InboxScreen() {
         />
       ) : null}
 
-      {!loading && (filter === 'all' || filter === 'dream') && dreamPendingProposals.length > 0 && dream ? (
-        <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
-            梦境提案 ({dreamPendingProposals.length})
-          </Text>
-          <Card style={styles.block}>
-            <View style={styles.rowBetween}>
-              <Badge label={dream.run.status} tone="violet" />
-              <Text selectable style={[styles.meta, { color: colors.textMuted }]}>
-                {formatRelativeTime(dream.run.started_at)}
-              </Text>
-            </View>
-            <Text selectable style={[styles.monoSmall, { color: colors.textMuted }]}>
-              Run: {dream.run.dream_run_id}
-            </Text>
-
-            <View style={styles.toggleLinks}>
-              {dream.narrative_diary ? (
-                <Pressable onPress={() => setShowDiary((v) => !v)}>
-                  <Text style={{ color: colors.primaryText, fontSize: 13, fontWeight: '600' }}>
-                    {showDiary ? '收起 DREAMS.md' : '展开 DREAMS.md 日记'}
-                  </Text>
-                </Pressable>
-              ) : null}
-              {dream.unified_diff_md ? (
-                <Pressable onPress={() => setShowDiff((v) => !v)}>
-                  <Text style={{ color: colors.primaryText, fontSize: 13, fontWeight: '600' }}>
-                    {showDiff ? '收起 Unified Diff' : '展开 Unified Diff'}
-                  </Text>
-                </Pressable>
-              ) : null}
-            </View>
-
-            {showDiary && dream.narrative_diary ? (
-              <Text selectable style={[styles.codeBox, { backgroundColor: colors.codeBg, color: colors.text }]}>
-                {dream.narrative_diary}
-              </Text>
-            ) : null}
-            {showDiff && dream.unified_diff_md ? (
-              <Text selectable style={[styles.codeBox, { backgroundColor: colors.codeBg, color: colors.text }]}>
-                {dream.unified_diff_md}
-              </Text>
-            ) : null}
-
-            <View style={styles.listGap}>
-              {dreamPendingProposals.map((p) => {
-                const excluded = Boolean(excludedDreamIds[p.proposal_id]);
-                return (
-                  <Pressable
-                    key={p.proposal_id}
-                    onPress={() =>
-                      setExcludedDreamIds((prev) => ({
-                        ...prev,
-                        [p.proposal_id]: !prev[p.proposal_id],
-                      }))
-                    }
-                    style={[
-                      styles.subCard,
-                      {
-                        borderColor: excluded ? colors.border : colors.primary + '55',
-                        backgroundColor: excluded ? colors.surfaceAlt : colors.primarySoft,
-                      },
-                    ]}
-                  >
-                    <View style={styles.rowBetween}>
-                      <View style={styles.rowLeft}>
-                        <MaterialIcons
-                          name={excluded ? 'check-box-outline-blank' : 'check-box'}
-                          size={18}
-                          color={excluded ? colors.textMuted : colors.primary}
-                        />
-                        <Badge label={`${p.phase} · ${p.action_type}`} tone="neutral" />
-                        <Badge
-                          label={p.risk_level}
-                          tone={p.risk_level === 'high' ? 'red' : 'amber'}
-                        />
-                      </View>
-                    </View>
-                    <Text selectable style={[styles.bodySmall, { color: colors.text }]}>
-                      {safePrettyJson(p.after_state, 420)}
-                    </Text>
-                    {p.evidence_quotes?.length ? (
-                      <Text selectable style={[styles.quote, { color: colors.textSecondary }]}>
-                        证据：{p.evidence_quotes[0]}
-                      </Text>
-                    ) : null}
-                  </Pressable>
-                );
-              })}
-            </View>
-
-            <View style={styles.actionRow}>
-              <Button
-                compact
-                variant="success"
-                label="整批采纳"
-                loading={busyKey === 'dream'}
-                onPress={() => handleDreamDecision('accept')}
-                style={styles.flex}
-              />
-              {excludedList.length > 0 ? (
-                <Button
-                  compact
-                  variant="primary"
-                  label={`部分采纳 (${dreamPendingProposals.length - excludedList.length})`}
-                  loading={busyKey === 'dream'}
-                  onPress={() => handleDreamDecision('partial_accept')}
-                  style={styles.flex}
-                />
-              ) : null}
-              <Button
-                compact
-                variant="danger"
-                label="驳回"
-                loading={busyKey === 'dream'}
-                onPress={() => handleDreamDecision('reject')}
-              />
-            </View>
-          </Card>
+      {dreamCount > 0 && dream?.run.status === 'staged' ? (
+        <View style={{ display: filter === 'all' || filter === 'dream' ? 'flex' : 'none' }}>
+          <DreamReview
+            key={dream.run.dream_run_id}
+            dream={dream}
+            pending={dreamPendingProposals}
+            disabled={!!busyKey || loading || refreshing}
+            saving={busyKey === 'dream'}
+            onSubmit={handleDreamDecision}
+          />
         </View>
       ) : null}
 
@@ -665,7 +544,6 @@ const styles = StyleSheet.create({
   content: { padding: 16, gap: 14, paddingBottom: 32 },
   section: { gap: 10 },
   sectionTitle: { fontSize: 12, fontWeight: '700', letterSpacing: 0.4, paddingHorizontal: 2 },
-  block: { gap: 10 },
   itemCard: { gap: 9 },
   rowBetween: {
     flexDirection: 'row',
@@ -675,8 +553,6 @@ const styles = StyleSheet.create({
   },
   rowLeft: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6, flex: 1 },
   meta: { fontSize: 11, fontVariant: ['tabular-nums'] },
-  monoSmall: { fontSize: 11, fontFamily: 'monospace' },
-  toggleLinks: { flexDirection: 'row', flexWrap: 'wrap', gap: 14 },
   codeBox: {
     fontSize: 11,
     fontFamily: 'monospace',
@@ -685,15 +561,6 @@ const styles = StyleSheet.create({
     borderCurve: 'continuous',
     lineHeight: 16,
   },
-  listGap: { gap: 8 },
-  subCard: {
-    padding: 10,
-    borderRadius: 12,
-    borderCurve: 'continuous',
-    borderWidth: StyleSheet.hairlineWidth,
-    gap: 6,
-  },
-  bodySmall: { fontSize: 12, lineHeight: 17 },
   itemBody: { fontSize: 14, lineHeight: 20, fontWeight: '500' },
   quote: { fontSize: 12, lineHeight: 17 },
   lessonInput: {

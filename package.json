@@ -46,7 +46,7 @@
     "ios": "expo run:ios",
     "web": "expo start --web",
     "lint": "expo lint",
-    "test": "node --import ./scripts/resolve-ts-hook.mjs --test src/api/client.test.ts src/api/cf-transfer.test.ts plugins/with-android-release-signing.test.mjs"
+    "test": "node --import ./scripts/resolve-ts-hook.mjs --test src/utils/dream-review.test.ts src/api/client.test.ts src/api/cf-transfer.test.ts plugins/with-android-release-signing.test.mjs"
   },
   "private": true
 }
